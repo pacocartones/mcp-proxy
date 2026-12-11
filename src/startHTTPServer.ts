@@ -657,11 +657,13 @@ const handleResponseError = async (
 const handleCreateServerError = async ({
   body,
   error,
+  logger,
   oauth,
   res,
 }: {
   body: unknown;
   error: unknown;
+  logger: Logger;
   oauth?: AuthConfig["oauth"];
   res: http.ServerResponse;
 }): Promise<void> => {
@@ -699,6 +701,8 @@ const handleCreateServerError = async ({
 
     return;
   }
+
+  logger.error("[mcp-proxy] error creating server", error);
 
   res.writeHead(500).end("Error creating server");
 };
@@ -1704,7 +1708,7 @@ const handleStreamRequest = async <T extends ServerLike>({
               req,
             });
           } catch (error) {
-            await handleCreateServerError({ body, error, oauth, res });
+            await handleCreateServerError({ body, error, logger, oauth, res });
 
             return true;
           }
@@ -1814,7 +1818,7 @@ const handleStreamRequest = async <T extends ServerLike>({
         try {
           server = await createServer(req);
         } catch (error) {
-          await handleCreateServerError({ body, error, oauth, res });
+          await handleCreateServerError({ body, error, logger, oauth, res });
 
           return true;
         }
@@ -1907,7 +1911,7 @@ const handleStreamRequest = async <T extends ServerLike>({
         try {
           server = await createServer(req);
         } catch (error) {
-          await handleCreateServerError({ body, error, oauth, res });
+          await handleCreateServerError({ body, error, logger, oauth, res });
 
           return true;
         }
@@ -2247,6 +2251,8 @@ const handleSSERequest = async <T extends ServerLike>({
       if (await handleResponseError(error, res)) {
         return true;
       }
+
+      logger.error("[mcp-proxy] error creating server", error);
 
       res.writeHead(500).end("Error creating server");
 
