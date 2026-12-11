@@ -224,7 +224,7 @@ for (const option of [
   "port",
   "requestTimeout",
 ] as const) {
-  if (!(argv[option] >= 0)) {
+  if (argv[option] < 0) {
     console.error(
       `Error: --${option} must be a number >= 0 (got ${String(argv[option])}).`,
     );
