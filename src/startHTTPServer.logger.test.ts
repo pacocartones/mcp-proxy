@@ -207,3 +207,52 @@ it("keeps session ids out of the console by default as well", async () => {
     await httpServer.close();
   }
 });
+
+it.each([
+  {
+    endpoint: "/mcp",
+    init: {
+      body: JSON.stringify({
+        id: 1,
+        jsonrpc: "2.0",
+        method: "initialize",
+        params: {
+          capabilities: {},
+          clientInfo: { name: "test", version: "1.0.0" },
+          protocolVersion: "2025-03-26",
+        },
+      }),
+      headers,
+      method: "POST",
+    },
+  },
+  { endpoint: "/sse", init: { headers } },
+])(
+  "logs a createServer failure on $endpoint before answering 500",
+  async ({ endpoint, init }) => {
+    const logger = createLogger();
+    const port = await getRandomPort();
+    const failure = new Error("database unavailable");
+
+    const httpServer = await startHTTPServer({
+      createServer: async () => {
+        throw failure;
+      },
+      logger,
+      port,
+    });
+
+    try {
+      const response = await fetch(`http://localhost:${port}${endpoint}`, init);
+
+      expect(response.status).toBe(500);
+      expect(await response.text()).toBe("Error creating server");
+      expect(logger.error).toHaveBeenCalledWith(
+        "[mcp-proxy] error creating server",
+        failure,
+      );
+    } finally {
+      await httpServer.close();
+    }
+  },
+);
