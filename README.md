@@ -181,7 +181,7 @@ npm install mcp-proxy
 
 ```bash
 # no mcp-proxy options
-npx mcp-proxy npx -y @modelcontextprotocol/server-filesystem /path
+npx mcp-proxy npx -y @anthropic/mcp-server-filesystem /path
 
 # with mcp-proxy options
 npx mcp-proxy --port 8080 --shell -- tsx server.js
@@ -345,17 +345,14 @@ programmatic `cors` option above.
 Sets up a proxy between a server and a client.
 
 ```ts
-const transport = new StdioClientTransport({
-  command: "npx",
-  args: ["-y", "@modelcontextprotocol/server-filesystem", "/path"],
-});
-const client = new Client({ name: "my-proxy", version: "1.0.0" });
+const transport = new StdioClientTransport();
+const client = new Client();
 
 await client.connect(transport);
 
-const serverCapabilities = client.getServerCapabilities()!;
+const serverCapabilities = client.getServerCapabilities();
 
-const server = new Server(client.getServerVersion()!, {
+const server = new Server(client.getServerVersion(), {
   capabilities: serverCapabilities,
 });
 
@@ -366,12 +363,10 @@ await proxyServer({
 });
 ```
 
-In this example, the server forwards the requests it receives to the client.
-Requests the upstream sends back (sampling, elicitation, roots) do not cross;
-see [What does not cross the proxy](#what-does-not-cross-the-proxy). Handlers
-are registered from `serverCapabilities`, so a method the upstream never
-advertised is answered "method not found" locally instead of making a round
-trip to find out.
+In this example, the server will proxy all requests to the client and vice
+versa. Handlers are registered from `serverCapabilities`, so a method the
+upstream never advertised is answered "method not found" locally instead of
+making a round trip to find out.
 
 Options:
 
@@ -614,12 +609,9 @@ Taps into a transport and logs events.
 ```ts
 import { tapTransport } from "mcp-proxy";
 
-const transport = tapTransport(
-  new StdioClientTransport({ command: "npx", args: ["-y", "my-mcp-server"] }),
-  (event) => {
-    console.log(event);
-  },
-);
+const transport = tapTransport(new StdioClientTransport(), (event) => {
+  console.log(event);
+});
 ```
 
 ## Development
