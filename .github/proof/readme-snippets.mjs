@@ -30,6 +30,7 @@ fs.writeFileSync(
     'import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";',
     "",
     snippet("#### `tapTransport`").replace('from "mcp-proxy"', 'from "./index.js"'),
+    "void transport; // the README leaves the transport for the reader to use",
   ].join("\n"),
 );
 
