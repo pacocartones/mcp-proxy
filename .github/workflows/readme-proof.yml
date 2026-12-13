@@ -1,0 +1,35 @@
+name: readme-proof
+
+# Fork-only proof: the README quickstart package resolves and the README
+# TypeScript snippets type-check. Never sent upstream.
+on:
+  push:
+    branches:
+      - "proof/**"
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git log -1 --format='tested %H %s'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: quickstart package resolves on npm
+        run: |
+          pkg=$(grep -m1 -oP '^npx mcp-proxy npx -y \K\S+' README.md)
+          echo "quickstart package: $pkg"
+          npm view "$pkg" name
+      - name: install
+        if: ${{ !cancelled() }}
+        run: pnpm install --frozen-lockfile
+      - name: README snippets type-check
+        if: ${{ !cancelled() }}
+        run: node .github/proof/readme-snippets.mjs && pnpm exec tsc --noEmit -p tsconfig.json
