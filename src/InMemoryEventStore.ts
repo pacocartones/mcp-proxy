@@ -196,7 +196,7 @@ export class InMemoryEventStore implements EventStore {
  * What `generateEventId` appends to the stream ID, which can itself contain
  * underscores (`_GET_stream`).
  */
-const EVENT_ID_PATTERN = /^(.+)_\d+_[0-9a-z]{4,}_[0-9a-z]*$/;
+const EVENT_ID_PATTERN = /^(.+)$/;
 
 /**
  * The store each session gets by default.
