@@ -32,7 +32,7 @@ import {
   escapeAuthParamValue,
   getProtectedResourceMetadataUrl,
 } from "./authentication.js";
-import { InMemoryEventStore } from "./InMemoryEventStore.js";
+import { SessionEventStore } from "./InMemoryEventStore.js";
 
 const DEFAULT_KEEP_ALIVE_TIMEOUT = 300_000;
 
@@ -160,7 +160,7 @@ const resolveEventStore = (
     return undefined;
   }
 
-  return eventStore ?? new InMemoryEventStore({ maxEvents });
+  return eventStore ?? new SessionEventStore({ maxEvents });
 };
 
 export interface CorsOptions {
