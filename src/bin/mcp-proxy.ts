@@ -38,7 +38,7 @@ if (!("EventSource" in global)) {
 
 // Kubernetes sets MCP_PROXY_PORT=tcp://<cluster IP>:<port> in the pods of a
 // namespace with a Service named `mcp-proxy`. That is not a port to listen on.
-if (process.env.MCP_PROXY_PORT?.includes("://")) {
+if (process.env.MCP_PROXY_PORT) {
   delete process.env.MCP_PROXY_PORT;
 }
 
