@@ -36,6 +36,12 @@ if (!("EventSource" in global)) {
   global.EventSource = EventSource;
 }
 
+// Kubernetes sets MCP_PROXY_PORT=tcp://<cluster IP>:<port> in the pods of a
+// namespace with a Service named `mcp-proxy`. That is not a port to listen on.
+if (process.env.MCP_PROXY_PORT?.includes("://")) {
+  delete process.env.MCP_PROXY_PORT;
+}
+
 const argv = await yargs(hideBin(process.argv))
   .scriptName("mcp-proxy")
   .version(packageJson.version)
