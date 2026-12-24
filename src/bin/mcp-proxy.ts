@@ -203,10 +203,6 @@ const argv = await yargs(hideBin(process.argv))
   .help()
   .parseAsync();
 
-if (MCP_PROXY_PORT !== undefined) {
-  process.env.MCP_PROXY_PORT = MCP_PROXY_PORT;
-}
-
 if (!(argv.eventStoreMaxEvents >= 1)) {
   console.error(
     `Error: --eventStoreMaxEvents must be a number >= 1 (got ${String(argv.eventStoreMaxEvents)}). Use --no-eventStore to disable the event store instead.`,
