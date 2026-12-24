@@ -219,8 +219,7 @@ export class SessionEventStore extends InMemoryEventStore {
     ...args: Parameters<InMemoryEventStore["replayEventsAfter"]>
   ): Promise<string> {
     return (
-      (await super.replayEventsAfter(...args)) ||
-      ((await this.getStreamIdForEventId(args[0])) ?? "")
+      await super.replayEventsAfter(...args)
     );
   }
 }
