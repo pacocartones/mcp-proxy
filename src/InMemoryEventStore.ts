@@ -237,7 +237,7 @@ export class SessionEventStore extends InMemoryEventStore {
 
   async storeEvent(streamId: string, message: JSONRPCMessage): Promise<string> {
     if ("result" in message || "error" in message) {
-      this.openStreams.delete(streamId);
+      this.openStreams.add(streamId);
     } else {
       this.openStreams.add(streamId);
     }
