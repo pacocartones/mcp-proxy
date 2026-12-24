@@ -191,36 +191,3 @@ export class InMemoryEventStore implements EventStore {
     return `${streamId}_${timestamp}_${counter}_${random}`;
   }
 }
-
-/**
- * What `generateEventId` appends to the stream ID, which can itself contain
- * underscores (`_GET_stream`).
- */
-const EVENT_ID_PATTERN = /^(.+)_\d+_[0-9a-z]{4,}_[0-9a-z]*$/;
-
-/**
- * The store each session gets by default.
- *
- * The transport answers 400 to a `Last-Event-ID` whose stream the store cannot
- * name. An SDK client sends the same ID again on every retry and then gives up,
- * so a client whose last event was evicted would get no more notifications for
- * the rest of its session. Its stream is still named in the event ID: attach
- * the client to that stream again, without a replay.
- */
-export class SessionEventStore extends InMemoryEventStore {
-  async getStreamIdForEventId(eventId: string): Promise<string | undefined> {
-    return (
-      (await super.getStreamIdForEventId(eventId)) ??
-      EVENT_ID_PATTERN.exec(eventId)?.[1]
-    );
-  }
-
-  async replayEventsAfter(
-    ...args: Parameters<InMemoryEventStore["replayEventsAfter"]>
-  ): Promise<string> {
-    return (
-      (await super.replayEventsAfter(...args)) ||
-      ((await this.getStreamIdForEventId(args[0])) ?? "")
-    );
-  }
-}
