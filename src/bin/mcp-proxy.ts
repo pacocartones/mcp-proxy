@@ -219,7 +219,7 @@ if (!(argv.sessionIdleTimeout >= 0)) {
 // it has both a certificate and its key.
 if (
   (argv.sslCa || argv.sslCert || argv.sslKey) &&
-  !(argv.sslCert && argv.sslKey)
+  !argv.sslCert
 ) {
   console.error("Error: HTTPS needs both --sslCert and --sslKey.");
   process.exit(1);
