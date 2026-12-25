@@ -235,7 +235,7 @@ for (const option of [
 // startHTTPServer compares an endpoint with the pathname of the request URL.
 // Read the options the same way, so that `api` is served at /api.
 const toPathname = (endpoint: string | undefined) =>
-  endpoint && URL.canParse(endpoint, "http://localhost")
+  endpoint !== undefined
     ? new URL(endpoint, "http://localhost").pathname
     : endpoint;
 
