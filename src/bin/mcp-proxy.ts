@@ -232,13 +232,6 @@ for (const option of [
   }
 }
 
-// startHTTPServer compares an endpoint with the pathname of the request URL.
-// Read the options the same way, so that `api` is served at /api.
-const toPathname = (endpoint: string | undefined) =>
-  endpoint && URL.canParse(endpoint, "http://localhost")
-    ? new URL(endpoint, "http://localhost").pathname
-    : endpoint;
-
 const corsOption =
   argv.corsAddAllowedHeader && argv.corsAddAllowedHeader.length > 0
     ? { allowedHeaders: [...DEFAULT_ALLOWED_HEADERS, ...argv.corsAddAllowedHeader] }
@@ -355,9 +348,7 @@ const proxy = async ({ onUpstreamExit }: { onUpstreamExit: () => void }) => {
     sseEndpoint:
       argv.server && argv.server !== "sse"
         ? null
-        : toPathname(
-            argv.sseEndpoint ?? (argv.server ? argv.endpoint : undefined),
-          ),
+        : (argv.sseEndpoint ?? (argv.server ? argv.endpoint : undefined)),
     sslCa: argv.sslCa,
     sslCert: argv.sslCert,
     sslKey: argv.sslKey,
@@ -365,9 +356,7 @@ const proxy = async ({ onUpstreamExit }: { onUpstreamExit: () => void }) => {
     streamEndpoint:
       argv.server && argv.server !== "stream"
         ? null
-        : toPathname(
-            argv.streamEndpoint ?? (argv.server ? argv.endpoint : undefined),
-          ),
+        : (argv.streamEndpoint ?? (argv.server ? argv.endpoint : undefined)),
   });
 
   // A 2026-07-28 client receives change notifications only on a
