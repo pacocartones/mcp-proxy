@@ -232,6 +232,46 @@ for (const option of [
   }
 }
 
+// --endpoint applies only with --server; without it both transports would
+// share one path. --sseEndpoint and --streamEndpoint have no yargs default,
+// which would always win over --endpoint here; startHTTPServer falls back
+// to /sse and /mcp.
+const sseEndpoint =
+  argv.server && argv.server !== "sse"
+    ? null
+    : (argv.sseEndpoint ?? (argv.server ? argv.endpoint : undefined));
+const streamEndpoint =
+  argv.server && argv.server !== "stream"
+    ? null
+    : (argv.streamEndpoint ?? (argv.server ? argv.endpoint : undefined));
+
+// startHTTPServer compares an endpoint with the pathname of the request URL, so
+// any other text, such as `mcp` without its slash, would answer 404 for good.
+for (const endpoint of [sseEndpoint, streamEndpoint]) {
+  if (
+    endpoint &&
+    !(
+      URL.canParse(endpoint, "http://localhost") &&
+      new URL(endpoint, "http://localhost").pathname === endpoint
+    )
+  ) {
+    console.error(
+      `Error: an endpoint must be a URL path such as /mcp (got ${endpoint}).`,
+    );
+    process.exit(1);
+  }
+}
+
+// Any of the three starts an HTTPS server, which fails every handshake unless
+// it has both a certificate and its key.
+if (
+  (argv.sslCa || argv.sslCert || argv.sslKey) &&
+  !(argv.sslCert && argv.sslKey)
+) {
+  console.error("Error: HTTPS needs both --sslCert and --sslKey.");
+  process.exit(1);
+}
+
 const corsOption =
   argv.corsAddAllowedHeader && argv.corsAddAllowedHeader.length > 0
     ? { allowedHeaders: [...DEFAULT_ALLOWED_HEADERS, ...argv.corsAddAllowedHeader] }
@@ -341,22 +381,12 @@ const proxy = async ({ onUpstreamExit }: { onUpstreamExit: () => void }) => {
       }),
     port: argv.port,
     sessionIdleTimeout: argv.sessionIdleTimeout,
-    // --endpoint applies only with --server; without it both transports would
-    // share one path. --sseEndpoint and --streamEndpoint have no yargs default,
-    // which would always win over --endpoint here; startHTTPServer falls back
-    // to /sse and /mcp.
-    sseEndpoint:
-      argv.server && argv.server !== "sse"
-        ? null
-        : (argv.sseEndpoint ?? (argv.server ? argv.endpoint : undefined)),
+    sseEndpoint,
     sslCa: argv.sslCa,
     sslCert: argv.sslCert,
     sslKey: argv.sslKey,
     stateless: argv.stateless,
-    streamEndpoint:
-      argv.server && argv.server !== "stream"
-        ? null
-        : (argv.streamEndpoint ?? (argv.server ? argv.endpoint : undefined)),
+    streamEndpoint,
   });
 
   // A 2026-07-28 client receives change notifications only on a

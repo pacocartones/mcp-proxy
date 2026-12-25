@@ -144,6 +144,17 @@ describe("mcp-proxy CLI endpoint options", () => {
     expect(allowedHeaders).toContain("X-Trace-Id");
   }, 30000);
 
+  it("accepts any --sseEndpoint with --server stream, which does not use it", async () => {
+    const baseUrl = await startCli([
+      "--server",
+      "stream",
+      "--sseEndpoint",
+      "events",
+    ]);
+
+    expect((await initialize(`${baseUrl}/mcp`)).status).toBe(200);
+  }, 30000);
+
   it("ignores --endpoint and keeps both defaults without --server", async () => {
     const baseUrl = await startCli(["--endpoint", "/custom"]);
 
@@ -240,7 +251,7 @@ describe("mcp-proxy CLI command arguments", () => {
   }, 30000);
 });
 
-describe("mcp-proxy CLI numeric options", () => {
+describe("mcp-proxy CLI option checks", () => {
   /**
    * Run the CLI until it exits, or until it starts serving, which means it
    * accepted the options; it is stopped there.
@@ -284,6 +295,60 @@ describe("mcp-proxy CLI numeric options", () => {
         resolve({ exitCode, stderr });
       });
     });
+
+  it.each([
+    { cliArgs: ["--streamEndpoint", "api"], got: "api" },
+    { cliArgs: ["--sseEndpoint", "events"], got: "events" },
+    { cliArgs: ["--server", "stream", "--endpoint", "api"], got: "api" },
+    { cliArgs: ["--streamEndpoint", "/api?v=1"], got: "/api?v=1" },
+    { cliArgs: ["--streamEndpoint", "//"], got: "//" },
+  ])("refuses an endpoint no request can match: $cliArgs", async ({
+    cliArgs,
+    got,
+  }) => {
+    expect(
+      await runCli(["--host", "127.0.0.1", "--port", "0", ...cliArgs]),
+    ).toEqual({
+      exitCode: 1,
+      stderr: expect.stringContaining(
+        `Error: an endpoint must be a URL path such as /mcp (got ${got}).`,
+      ),
+    });
+  }, 30000);
+
+  const sslCa = ["--sslCa", "src/fixtures/certs/ca-cert.pem"];
+  const sslCert = ["--sslCert", "src/fixtures/certs/server-cert.pem"];
+  const sslKey = ["--sslKey", "src/fixtures/certs/server-key.pem"];
+
+  it.each([
+    { cliArgs: sslCert },
+    { cliArgs: sslKey },
+    { cliArgs: sslCa },
+  ])("refuses HTTPS without a certificate and its key: $cliArgs", async ({
+    cliArgs,
+  }) => {
+    expect(
+      await runCli(["--host", "127.0.0.1", "--port", "0", ...cliArgs]),
+    ).toEqual({
+      exitCode: 1,
+      stderr: expect.stringContaining(
+        "Error: HTTPS needs both --sslCert and --sslKey.",
+      ),
+    });
+  }, 30000);
+
+  it("accepts a certificate with its key", async () => {
+    const { stderr } = await runCli([
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "0",
+      ...sslCert,
+      ...sslKey,
+    ]);
+
+    expect(stderr).toBe("");
+  }, 30000);
 
   it.each([
     "connectionTimeout",
