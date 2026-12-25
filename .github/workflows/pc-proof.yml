@@ -1,0 +1,40 @@
+# Fork-only proof, never sent upstream. scripts/fork_proof.py --kit ts fills the @...@ and pushes this file alone to a new
+# branch of our fork, beside proof_kit.py (its docstring says what each part checks).
+name: pc-proof
+on:
+  push:
+    branches: ["pc/caza-166-TK1-proof"]
+permissions:
+  contents: read
+env:
+  KIT: ts
+  BASE: "de47f1a821b1eed44d3f234690cf7b0716768d1c"
+  RED: "90b18b5128dd71d723ca92e2ec1f7442635f22e1"
+  GREEN: "f800d2bfbeb694d12e77cfd45094ee206ab92d66"
+  REVERT: "a762dec5e03d094147bd7f3917fe3dbfe6d52a15"
+  MUTATION: "628ceee61857b0786dd0e576fd5615de70243738"
+  SETUP: "npm install -g pnpm@9 && pnpm install"
+  RUNNER: "npx vitest run"
+  TEST: "src/bin/mcp-proxy.test.ts -t \"refuses HTTPS\""
+  REASON: "to deeply equal"
+  REPEAT: "10"
+  SUITE: "pnpm test"
+  CASES: "cases.ts"
+jobs:
+  proof:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["alone", "suite-red", "suite-green", "cases"]
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: kit, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with: {path: src, ref: "f800d2bfbeb694d12e77cfd45094ee206ab92d66", fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: "24"}
+      - run: /usr/bin/python3 -X utf8 "$GITHUB_WORKSPACE/kit/proof_kit.py" "${{ matrix.part }}"
+        working-directory: src
