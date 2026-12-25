@@ -126,6 +126,40 @@ describe("mcp-proxy CLI endpoint options", () => {
     expect((await initialize(`${baseUrl}/ignored`)).status).toBe(404);
   }, 30000);
 
+  it.each([
+    { options: ["--streamEndpoint", "api"], path: "/api" },
+    { options: ["--server", "stream", "--endpoint", "api"], path: "/api" },
+    { options: ["--streamEndpoint", "/api?v=1"], path: "/api?v=1" },
+    { options: ["--streamEndpoint", "/my api"], path: "/my api" },
+  ])("serves the stream transport at $path with $options", async ({
+    options,
+    path,
+  }) => {
+    const baseUrl = await startCli(options);
+
+    expect((await initialize(`${baseUrl}${path}`)).status).toBe(200);
+  }, 30000);
+
+  it("serves the SSE transport on an --sseEndpoint without its leading slash", async () => {
+    const baseUrl = await startCli(["--sseEndpoint", "events"]);
+
+    expect(await openSseStream(`${baseUrl}/events`)).toBe(200);
+  }, 30000);
+
+  it("keeps an empty --streamEndpoint off", async () => {
+    const baseUrl = await startCli(["--streamEndpoint", ""]);
+
+    expect((await initialize(`${baseUrl}/`)).status).toBe(404);
+    expect((await initialize(`${baseUrl}/mcp`)).status).toBe(404);
+    expect(await openSseStream(`${baseUrl}/sse`)).toBe(200);
+  }, 30000);
+
+  it("still serves SSE when --streamEndpoint cannot be read as a URL", async () => {
+    const baseUrl = await startCli(["--streamEndpoint", "//"]);
+
+    expect(await openSseStream(`${baseUrl}/sse`)).toBe(200);
+  }, 30000);
+
   it("adds every repeated --corsAddAllowedHeader to the allowed headers", async () => {
     const baseUrl = await startCli([
       "--corsAddAllowedHeader",
